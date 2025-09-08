@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Domino Edukasi IPA - 4 Tim (Mode Guru)</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f9ff; text-align: center; }
+    h1 { color: #004477; }
+    #board { margin: 20px auto; padding: 10px; min-height: 120px; background: #fff; border: 2px solid #004477; border-radius: 10px; width: 95%; }
+    .card { display: inline-block; border: 1px solid #333; border-radius: 6px; padding: 6px; margin: 4px; background: #e6f7ff; cursor: pointer; }
+    .teamArea { border: 2px solid #004477; border-radius: 8px; padding: 10px; margin: 10px; background: #f5fbff; display: inline-block; vertical-align: top; width: 45%; }
+    .active { border: 3px solid red; }
+    #scoreboard { margin: 15px auto; padding: 10px; background: #dff6ff; border: 2px solid #004477; border-radius: 8px; width: 60%; }
+    .winner { color: green; font-weight: bold; }
+    button { margin: 10px; padding: 8px 16px; font-size: 14px; border-radius: 6px; border: none; background: #0077cc; color: white; cursor: pointer; }
+    button:hover { background: #005fa3; }
+  </style>
+</head>
+<body>
+  <h1>Game Domino Edukasi IPA - 4 Tim</h1>
+  <div id="scoreboard"></div>
+  <h2 id="turnInfo"></h2>
+  <div id="board"></div>
+  <div id="teams"></div>
+  <button onclick="initGame()">?? Reset Game</button>
+
+  <script>
+    // ==== Deck IPA dasar rantai nyambung ====
+    const bank = [
+      {q:"Makhluk hidup", a:"Bernapas"},
+      {q:"Bernapas", a:"Paru-paru"},
+      {q:"Paru-paru", a:"Mengambil oksigen"},
+      {q:"Mengambil oksigen", a:"Darah"},
+      {q:"Darah", a:"Mengedarkan oksigen"},
+      {q:"Mengedarkan oksigen", a:"Jantung"},
+      {q:"Jantung", a:"Memompa darah"},
+      {q:"Memompa darah", a:"Energi"},
+      {q:"Energi", a:"Dibutuhkan untuk bergerak"},
+      {q:"Dibutuhkan untuk bergerak", a:"Otot"},
+      {q:"Otot", a:"Tulang"},
+      {q:"Tulang", a:"Menyusun rangka"},
+      {q:"Menyusun rangka", a:"Melindungi organ tubuh"},
+      {q:"Melindungi organ tubuh", a:"Otak"},
+      {q:"Otak", a:"Pusat pengendali tubuh"},
+      {q:"Pusat pengendali tubuh", a:"Sistem saraf"},
+      {q:"Sistem saraf", a:"Menghantarkan rangsangan"},
+      {q:"Menghantarkan rangsangan", a:"Indra"},
+      {q:"Indra", a:"Mata"},
+      {q:"Mata", a:"Melihat cahaya"},
+      {q:"Melihat cahaya", a:"Matahari"},
+      {q:"Matahari", a:"Sumber energi utama"},
+      {q:"Sumber energi utama", a:"Fotosintesis"},
+      {q:"Fotosintesis", a:"Tumbuhan hijau"}
+    ];
+
+    let deck=[], teams=[], board=[], turnIndex=0, gameOver=false;
+
+    function initGame(){
+      deck=[...bank];
+      deck.sort(()=>Math.random()-0.5);
+
+      teams=[
+        {name:"Tim A", hand:[], score:0},
+        {name:"Tim B", hand:[], score:0},
+        {name:"Tim C", hand:[], score:0},
+        {name:"Tim D", hand:[], score:0}
+      ];
+
+      for(let i=0;i<5;i++){
+        teams.forEach(t=>{
+          if(deck.length) t.hand.push(deck.pop());
+        });
+      }
+
+      board=[deck.pop()];
+      turnIndex=0; gameOver=false;
+      render();
+    }
+
+    function render(){
+      document.getElementById("board").innerHTML = board.map(c =>
+        `<div class="card">${c.q} | ${c.a}</div>`
+      ).join("");
+
+      // Scoreboard untuk guru
+      let sb = "<h3>?? Scoreboard</h3><ul style='list-style:none;padding:0'>";
+      teams.forEach(t=>{
+        sb += `<li>${t.name}: <span class="${t.winner?'winner':''}">${t.score} poin</span></li>`;
+      });
+      sb += "</ul>";
+      document.getElementById("scoreboard").innerHTML = sb;
+
+      let html="";
+      teams.forEach((t,i)=>{
+        html+=`<div class="teamArea ${i===turnIndex?"active":""}">
+          <h3>${t.name}</h3>
+          <div>${t.hand.map((c,ci)=>
+            `<div class="card" onclick="playCard(${i},${ci})">${c.q} | ${c.a}</div>`
+          ).join("")}</div>
+        </div>`;
+      });
+      document.getElementById("teams").innerHTML=html;
+      document.getElementById("turnInfo").innerText="Giliran: "+teams[turnIndex].name;
+    }
+
+    function canPlay(card){
+      let left=board[0];
+      let right=board[board.length-1];
+      return (card.q===right.a) || (card.a===left.q);
+    }
+
+    function playCard(teamIdx,cardIdx){
+      if(gameOver) return;
+      if(teamIdx!==turnIndex){ alert("Bukan giliran tim ini!"); return; }
+
+      let card=teams[teamIdx].hand[cardIdx];
+      let left=board[0];
+      let right=board[board.length-1];
+
+      if(card.q===right.a){
+        board.push(card);
+      } else if(card.a===left.q){
+        board.unshift(card);
+      } else {
+        if(deck.length>0){
+          teams[teamIdx].hand.push(deck.pop());
+          alert(teams[teamIdx].name+" tidak cocok, ambil kartu baru.");
+        } else {
+          alert("Deck habis, lewati giliran.");
+        }
+        nextTurn(); render(); return;
+      }
+
+      teams[teamIdx].hand.splice(cardIdx,1);
+      teams[teamIdx].score++;
+
+      if(teams[teamIdx].hand.length===0){
+        alert(teams[teamIdx].name+" MENANG! ??");
+        teams[teamIdx].winner=true;
+        gameOver=true;
+      } else {
+        nextTurn();
+      }
+      render();
+    }
+
+    function nextTurn(){
+      turnIndex=(turnIndex+1)%teams.length;
+      if(deck.length===0 && teams.every(t=>!t.hand.some(canPlay))){
+        alert("Semua tim buntu, permainan selesai!");
+        gameOver=true;
+      }
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
